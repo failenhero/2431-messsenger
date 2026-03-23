@@ -1,0 +1,53 @@
+services:
+  postgres:
+    image: postgres:16
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    environment:
+      POSTGRES_DB: messenger
+      POSTGRES_USER: messenger
+      POSTGRES_PASSWORD: dev-password
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+
+  minio:
+    image: minio/minio
+    ports: ["9000:9000", "9001:9001"]
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+
+  api:
+    build: { context: ./backend, dockerfile: Dockerfile, target: api }
+    ports: ["8080:8080"]
+    depends_on: [postgres, redis, minio]
+    environment:
+      DATABASE_URL: postgres://messenger:dev-password@postgres:5432/messenger?sslmode=disable
+      REDIS_URL: redis://redis:6379
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin
+      JWT_SECRET: dev-secret-change-in-prod
+
+  messaging:
+    build: { context: ./backend, dockerfile: Dockerfile, target: messaging }
+    ports: ["8081:8081"]
+    depends_on: [postgres, redis]
+    environment:
+      DATABASE_URL: postgres://messenger:dev-password@postgres:5432/messenger?sslmode=disable
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: dev-secret-change-in-prod
+
+  push:
+    build: { context: ./backend, dockerfile: Dockerfile, target: push }
+    depends_on: [postgres, redis]
+    environment:
+      DATABASE_URL: postgres://messenger:dev-password@postgres:5432/messenger?sslmode=disable
+      REDIS_URL: redis://redis:6379
+      PUSH_DRY_RUN: "true"
+
+volumes:
+  pgdata:
