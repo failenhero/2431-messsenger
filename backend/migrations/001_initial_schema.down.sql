@@ -1,0 +1,10 @@
+DROP TABLE IF EXISTS attachments;
+DROP TABLE IF EXISTS message_deliveries;
+DROP TABLE IF EXISTS messages;
+DROP TABLE IF EXISTS conversation_members;
+DROP TABLE IF EXISTS conversations;
+DROP TABLE IF EXISTS prekeys;
+DROP TABLE IF EXISTS identity_keys;
+DROP TABLE IF EXISTS devices;
+DROP TABLE IF EXISTS users;
+DROP EXTENSION IF EXISTS "uuid-ossp";
