@@ -12,6 +12,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/2431-messenger/backend/internal/auth"
+	"github.com/2431-messenger/backend/internal/user"
 	"github.com/2431-messenger/backend/pkg/config"
 	"github.com/2431-messenger/backend/pkg/database"
 	"github.com/2431-messenger/backend/pkg/middleware"
@@ -35,6 +36,10 @@ func main() {
 	authService := auth.NewService(authRepo, cfg.JWTSecret)
 	authHandler := auth.NewHandler(authService)
 
+	// Users
+	userRepo := user.NewPostgresRepository(pool)
+	userHandler := user.NewHandler(userRepo)
+
 	r := chi.NewRouter()
 	r.Use(middleware.Logging())
 
@@ -49,6 +54,14 @@ func main() {
 			r.Use(middleware.Auth(cfg.JWTSecret))
 			r.Post("/logout", authHandler.Logout)
 		})
+	})
+
+	r.Route("/api/v1/users", func(r chi.Router) {
+		r.Use(middleware.Auth(cfg.JWTSecret))
+		r.Get("/me", userHandler.GetMe)
+		r.Patch("/me", userHandler.UpdateMe)
+		r.Get("/search", userHandler.SearchByEmail)
+		r.Get("/{id}", userHandler.GetByID)
 	})
 
 	srv := &http.Server{
