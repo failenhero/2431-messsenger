@@ -12,6 +12,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/2431-messenger/backend/internal/auth"
+	"github.com/2431-messenger/backend/internal/device"
 	"github.com/2431-messenger/backend/internal/user"
 	"github.com/2431-messenger/backend/pkg/config"
 	"github.com/2431-messenger/backend/pkg/database"
@@ -40,6 +41,10 @@ func main() {
 	userRepo := user.NewPostgresRepository(pool)
 	userHandler := user.NewHandler(userRepo)
 
+	// Devices
+	deviceRepo := device.NewPostgresRepository(pool)
+	deviceHandler := device.NewHandler(deviceRepo)
+
 	r := chi.NewRouter()
 	r.Use(middleware.Logging())
 
@@ -62,6 +67,13 @@ func main() {
 		r.Patch("/me", userHandler.UpdateMe)
 		r.Get("/search", userHandler.SearchByEmail)
 		r.Get("/{id}", userHandler.GetByID)
+	})
+
+	r.Route("/api/v1/devices", func(r chi.Router) {
+		r.Use(middleware.Auth(cfg.JWTSecret))
+		r.Post("/", deviceHandler.Register)
+		r.Delete("/{id}", deviceHandler.Delete)
+		r.Put("/{id}/push-token", deviceHandler.UpdatePushToken)
 	})
 
 	srv := &http.Server{
