@@ -10,7 +10,10 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/minio/minio-go/v7"
+	"github.com/minio/minio-go/v7/pkg/credentials"
 
+	"github.com/2431-messenger/backend/internal/attachment"
 	"github.com/2431-messenger/backend/internal/auth"
 	"github.com/2431-messenger/backend/internal/device"
 	"github.com/2431-messenger/backend/internal/keys"
@@ -32,6 +35,23 @@ func main() {
 		os.Exit(1)
 	}
 	defer pool.Close()
+
+	// MinIO
+	minioClient, err := minio.New(cfg.MinioEndpoint, &minio.Options{
+		Creds:  credentials.NewStaticV4(cfg.MinioAccessKey, cfg.MinioSecretKey, ""),
+		Secure: false,
+	})
+	if err != nil {
+		slog.Error("failed to connect to MinIO", "error", err)
+		os.Exit(1)
+	}
+
+	attachmentService := attachment.NewService(minioClient, pool)
+	if err := attachmentService.EnsureBucket(context.Background()); err != nil {
+		slog.Error("failed to ensure attachment bucket", "error", err)
+		os.Exit(1)
+	}
+	attachmentHandler := attachment.NewHandler(attachmentService)
 
 	// Auth
 	authRepo := auth.NewPostgresRepository(pool)
@@ -86,6 +106,12 @@ func main() {
 		r.Post("/bundle", keysHandler.UploadBundle)
 		r.Get("/bundle/{userId}", keysHandler.FetchBundle)
 		r.Post("/prekeys", keysHandler.ReplenishPrekeys)
+	})
+
+	r.Route("/api/v1/attachments", func(r chi.Router) {
+		r.Use(middleware.Auth(cfg.JWTSecret))
+		r.Post("/upload-url", attachmentHandler.GetUploadURL)
+		r.Get("/{id}/download-url", attachmentHandler.GetDownloadURL)
 	})
 
 	srv := &http.Server{
