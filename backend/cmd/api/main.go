@@ -13,6 +13,7 @@ import (
 
 	"github.com/2431-messenger/backend/internal/auth"
 	"github.com/2431-messenger/backend/internal/device"
+	"github.com/2431-messenger/backend/internal/keys"
 	"github.com/2431-messenger/backend/internal/user"
 	"github.com/2431-messenger/backend/pkg/config"
 	"github.com/2431-messenger/backend/pkg/database"
@@ -45,6 +46,10 @@ func main() {
 	deviceRepo := device.NewPostgresRepository(pool)
 	deviceHandler := device.NewHandler(deviceRepo)
 
+	// Keys
+	keysRepo := keys.NewPostgresRepository(pool)
+	keysHandler := keys.NewHandler(keysRepo)
+
 	r := chi.NewRouter()
 	r.Use(middleware.Logging())
 
@@ -74,6 +79,13 @@ func main() {
 		r.Post("/", deviceHandler.Register)
 		r.Delete("/{id}", deviceHandler.Delete)
 		r.Put("/{id}/push-token", deviceHandler.UpdatePushToken)
+	})
+
+	r.Route("/api/v1/keys", func(r chi.Router) {
+		r.Use(middleware.Auth(cfg.JWTSecret))
+		r.Post("/bundle", keysHandler.UploadBundle)
+		r.Get("/bundle/{userId}", keysHandler.FetchBundle)
+		r.Post("/prekeys", keysHandler.ReplenishPrekeys)
 	})
 
 	srv := &http.Server{
