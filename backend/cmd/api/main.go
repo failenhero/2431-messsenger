@@ -15,6 +15,7 @@ import (
 
 	"github.com/2431-messenger/backend/internal/attachment"
 	"github.com/2431-messenger/backend/internal/auth"
+	"github.com/2431-messenger/backend/internal/conversation"
 	"github.com/2431-messenger/backend/internal/device"
 	"github.com/2431-messenger/backend/internal/keys"
 	"github.com/2431-messenger/backend/internal/user"
@@ -52,6 +53,10 @@ func main() {
 		os.Exit(1)
 	}
 	attachmentHandler := attachment.NewHandler(attachmentService)
+
+	// Conversations
+	convRepo := conversation.NewPostgresRepository(pool)
+	convHandler := conversation.NewHandler(convRepo)
 
 	// Auth
 	authRepo := auth.NewPostgresRepository(pool)
@@ -112,6 +117,12 @@ func main() {
 		r.Use(middleware.Auth(cfg.JWTSecret))
 		r.Post("/upload-url", attachmentHandler.GetUploadURL)
 		r.Get("/{id}/download-url", attachmentHandler.GetDownloadURL)
+	})
+
+	r.Route("/api/v1/conversations", func(r chi.Router) {
+		r.Use(middleware.Auth(cfg.JWTSecret))
+		r.Post("/", convHandler.Create)
+		r.Get("/", convHandler.List)
 	})
 
 	srv := &http.Server{
