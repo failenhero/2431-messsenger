@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(dir:*)",
+      "Bash(git init:*)",
+      "Bash(go mod init:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(go get:*)",
+      "Bash(where:*)",
+      "Bash(powershell.exe -Command \"cd C:/pet/2431-messenger/backend; go version\")",
+      "Bash(cmd.exe:*)",
+      "Bash(export PATH=\"$PATH:/c/Program Files/Go/bin:/c/Go/bin:$HOME/go/bin\")",
+      "Bash(go version:*)",
+      "Bash(git restore:*)",
+      "Bash(git -C /c/pet/2431-messenger/backend status)",
+      "Bash(git -C /c/pet/2431-messenger/backend diff cmd/api/main.go)",
+      "Bash(git -C /c/pet/2431-messenger/backend log --oneline -5)",
+      "Bash(git -C /c/pet/2431-messenger/backend add internal/user/ cmd/api/main.go)",
+      "Bash(git -C /c/pet/2431-messenger/backend commit -m \"$\\(cat <<''EOF''\nfeat: implement user endpoints \\(profile, search\\)\n\nAdd user package with repository and handler for user profile and search functionality.\nProvides authenticated endpoints: GET /me, PATCH /me, GET /search, GET /{id}.\n\nCo-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>\nEOF\n\\)\")"
+    ]
+  }
+}
